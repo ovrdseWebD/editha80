@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build a static Pages directory and generate the media manifest + thumbnails."""
-import argparse, hashlib, json, re, shutil, subprocess, sys
+import argparse, hashlib, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 from urllib.parse import quote
 ROOT=Path(__file__).resolve().parents[1]
@@ -62,6 +62,6 @@ for kind,exts in EXT.items():
             _,raw=parts(f); bits=re.split(r'\s+-\s+',raw,maxsplit=1)
             if len(bits)==2:item['artist']=bits[0].replace('_',' ').strip();item['name']=bits[1].replace('_',' ').strip()
         manifest[kind].append(item)
-(OUT/'media.js').write_text('window.EDITHA_MEDIA = '+json.dumps(manifest,ensure_ascii=True,indent=2,allow_nan=False)+';\n',encoding='utf-8')
+(OUT/'media.js').write_text('window.EDITHA_MEDIA = '+json.dumps(manifest,ensure_ascii=True,indent=2,allow_nan=False)+';\nwindow.EDITHA_DRIVE_KEY = '+json.dumps(os.environ.get('EDITHA_DRIVE_API_KEY','').strip(),ensure_ascii=True)+';\n',encoding='utf-8')
 size=sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file()); print('Built:',', '.join(f'{len(v)} {k}' for k,v in manifest.items()),f'({size/1024/1024:.1f} MiB)')
 if size>1_000_000_000: raise SystemExit('Published website exceeds the GitHub Pages 1 GB size limit. Compress media or host it elsewhere.')
