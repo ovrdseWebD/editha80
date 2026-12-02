@@ -78,9 +78,3 @@
 /* Keep playback warnings clear of the fallback button. */
 .app:has(#watch:not([hidden])) .notice{top:calc(113px + env(safe-area-inset-top,0px));bottom:auto;pointer-events:none}
 @media(max-height:480px) and (orientation:landscape){#watch .watch-tools{padding:0 15px}#watch .player{padding:3px 15px}#watch .nav{padding-bottom:calc(3px + env(safe-area-inset-bottom,0px))}.app:has(#watch:not([hidden])) .notice{top:calc(58px + env(safe-area-inset-top,0px));max-width:55%}}
-
-/* Mobile playback feedback: visible on top of the current video, without covering native controls. */
-.video-frame .playback-panel{position:absolute;z-index:2;top:44%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 24px);padding:12px 15px;background:#182b22f5;border:1px solid #9eaf9c;border-radius:13px;color:#fff8ed;text-align:center;box-shadow:0 4px 20px #0005;pointer-events:none}
-.playback-panel .playback-message{font-size:14px;line-height:1.4;margin:0;color:#fff8ed;max-width:32ch;overflow-wrap:anywhere}
-.video-frame .playback-panel .tapplay{position:static;transform:none;margin-top:10px;min-height:48px;max-width:100%;padding:11px 17px;border:1px solid #fff8ed;background:#fff8ed;color:#293e32;border-radius:8px;font-size:15px;font-weight:700;white-space:normal;pointer-events:auto}
-.video-frame .playback-panel .tapplay:focus-visible{outline:3px solid #d5b982;outline-offset:3px}
