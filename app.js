@@ -749,7 +749,8 @@ async function loadDriveMedia(local) {
         iframe.allowFullscreen = true;
         iframe.referrerPolicy = 'strict-origin-when-cross-origin';
 
-        holder.appendChild(iframe);
+holder.replaceChildren(iframe);
+
       }
 
       return null;
