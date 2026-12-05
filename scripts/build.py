@@ -8,7 +8,7 @@ PARSER=argparse.ArgumentParser(); PARSER.add_argument('--out',default='_site'); 
 if OUT==ROOT or OUT in ROOT.parents: raise SystemExit('Output must not overwrite the project.')
 if OUT.exists(): shutil.rmtree(OUT)
 OUT.mkdir(parents=True)
-for f in ['index.html','style.css','app.js']: shutil.copy2(ROOT/f,OUT/f)
+for f in ['index.html','style.css','app.js','legacy-v3.css','editha-portrait-v3.png']: shutil.copy2(ROOT/f,OUT/f)
 (OUT/'.nojekyll').touch(); (OUT/'thumbs').mkdir()
 EXT={'videos':{'.mp4','.m4v','.webm','.mov'},'music':{'.mp3','.m4a','.aac','.ogg','.wav','.flac'},'photos':{'.jpg','.jpeg','.png','.webp','.gif','.avif','.heic','.heif'}}
 def run(cmd): return subprocess.run(cmd,capture_output=True,text=True,check=False)
