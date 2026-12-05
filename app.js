@@ -839,7 +839,7 @@ async function loadDriveMedia(local) {
               href="${esc(v.view)}"
               target="_blank"
               rel="noopener">
-              Open in Google Drive ↗
+              Open in Google Drive
             </a>
 
             <p class="drive-hint">
