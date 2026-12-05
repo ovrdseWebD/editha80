@@ -161,4 +161,120 @@
       max(12px, env(safe-area-inset-bottom));
   }
 
+ 
+/* CLEAN MOBILE WATCH EXPERIENCE */
+
+@media (max-width: 767px) {
+
+  #watch .music-slot,
+  #watch .watch-tools {
+    display: none !important;
+  }
+
+  #watch .header {
+    padding: 8px 15px;
+  }
+
+  #watch .headtitle {
+    font-size: 21px;
+  }
+
+  #watch .headtitle small {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+  }
+
+  #watch .reels {
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+  }
+
+  #watch .reel {
+    height: 100%;
+    padding: 12px 12px 8px;
+    gap: 12px;
+  }
+
+  #watch .video-frame {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 0;
+    min-width: 0;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  #watch .reelmeta {
+    padding: 2px 4px;
+    gap: 4px;
+  }
+
+  #watch .reelmeta small {
+    font-size: 10px;
+    letter-spacing: 1.2px;
+    opacity: .7;
+  }
+
+  #watch .reelmeta strong {
+    font-size: 23px;
+    line-height: 1.2;
+    margin: 4px 0;
+  }
+
+  #watch .drive-link {
+    background: transparent !important;
+    border: none !important;
+    color: #d5b982;
+    font-size: 11px;
+    font-weight: 400;
+    min-height: 32px;
+    padding: 6px 0;
+    margin: 0;
+    text-decoration: none;
+    box-shadow: none;
+  }
+
+  #watch .drive-hint {
+    display: none !important;
+  }
+
+  #watch .nav {
+    padding: 10px 16px 
+      max(14px, env(safe-area-inset-bottom));
+    border-top: 1px solid #ffffff15;
+  }
+
+  #watch .navrow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  #watch .navrow span {
+    display: none;
+  }
+
+  #watch .navrow button {
+    min-height: 46px;
+    border-radius: 8px;
+    font-size: 14px;
+    border: 1px solid #ffffff30;
+  }
+
+  #watch [data-action="nextvideo"] {
+    background: #e4d6c0;
+    color: #182b22;
+    font-weight: 600;
+    border: none;
+  }
+
+  #watch .progress {
+    height: 2px;
+    margin-bottom: 12px;
+  }
+
+}
+
 }
