@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f4eb"><meta name="description" content="Editha at 80 — a birthday keepsake of messages, photographs and favourite songs."><title>Editha at 80 — A Birthday Keepsake</title>
 <link rel="stylesheet" href="style.css?v=minimaldrive1">
-<link rel="stylesheet" href="legacy-v3.css?v=1">
+<link rel="stylesheet" href="legacy-v3.css?v=2">
 <script src="media.js" defer></script>
 <script src="app.js?v=minimaldrive1" defer></script>
 </head><body>
@@ -18,7 +18,7 @@
 <h1>Editha</h1>
 <p class="tagline">A lifetime of love.</p>
 <div aria-hidden="true" class="legacy-divider">✧</div>
-<p class="intro">For every memory, every laugh, and every life you've touched.</p>
+
 <div class="legacy-actions">
 <button class="action legacy-primary" data-action="start" data-symbol="play">Watch birthday messages</button>
 <div class="legacy-links">
@@ -35,5 +35,39 @@
 <section id="photos" class="screen" aria-label="Photo album" hidden><header class="header"><button class="square" data-action="home" data-icon="back" aria-label="Return home"></button><div class="headtitle">Editha at 80<small>THE PHOTO ALBUM</small></div><span class="header-80" aria-hidden="true">80</span></header><div class="library"><h2>Photo Memories.</h2><p class="sub">A lifetime of moments, captured with love.
 Tap any photo to enlarge it.</p><div class="tools"><span id="photo-count"></span><button class="text-button" data-action="firstphoto">View first photo</button></div></div><div id="photogrid" class="scroll photogrid"></div><div class="music-slot"></div><nav class="tabs" aria-label="Main navigation"></nav></section>
 <section id="watch" class="screen dark" aria-label="Watch videos" hidden><header class="header"><button class="square" data-action="backvideo" data-icon="back" aria-label="Go back"></button><div class="headtitle">Editha at 80<small>MESSAGES OF LOVE</small></div><button class="square" data-action="videos" data-icon="grid" aria-label="All videos"></button></header><div class="music-slot"></div><div class="watch-tools"><label><input id="autonext" type="checkbox" checked> Auto-next</label><button class="text-button" data-action="videos">All videos</button></div><div id="reels" class="reels" tabindex="0" aria-label="Swipe up or down to change videos"></div><div class="nav"><div class="progress" aria-hidden="true"><div id="bar"></div></div><div class="navrow"><button data-action="prevvideo">↑ Previous</button><span>Swipe up<br>to continue</span><button data-action="nextvideo">Next ↓</button></div></div></section>
-<section id="photoview" class="screen dark" aria-label="Full size photo" hidden><header class="header"><button class="square" data-action="photos" data-icon="back" aria-label="Back to album"></button><div class="headtitle">Photo Memories<small>THE PHOTO ALBUM</small></div><button class="square" data-action="photos" data-icon="grid" aria-label="All photos"></button></header><div class="photobody" id="photobody" tabindex="0" aria-label="Swipe left or right to change photo"><div class="bigpicture"><img id="full-photo" alt=""></div><div class="photocaption"><h2 id="pname"></h2><p id="pcount" aria-live="polite"></p><a id="original" target="_blank" rel="noopener">Open full-size photo ↗</a></div></div><div class="music-slot"></div><div class="nav"><div class="navrow"><button data-action="prevphoto">‹ Previous</button><span>Swipe left<br>or right</span><button data-action="nextphoto">Next ›</button></div></div></section>
-</main><audio id="music" preload="none"></audio><div id="notice" role="status" class="notice" hidden></div></div><noscript><p>Enable JavaScript to browse Editha’s birthday keepsake.</p></noscript></body></html>
+<section id="photoview" class="screen dark" aria-label="Full size photo" hidden><header class="header"><button class="square" data-action="photos" data-icon="back" aria-label="Back to album"></button><div class="headtitle">Photo Memories<small>THE PHOTO ALBUM</small></div><button class="square" data-action="photos" data-icon="grid" aria-label="All photos"></button></header><div class="photobody" id="photobody" tabindex="0" aria-label="Swipe left or right to change photo"><div class="bigpicture"><img id="full-photo" alt=""></div><div class="photocaption"><h2 id="pname"></h2><p id="pcount" aria-live="polite"></p><a id="original" target="_blank" rel="noopener">Open full-size photo ↗</a></div></div><div class="music-slot"></div><div class="nav"><label class="photo-auto-control"><input id="photo-auto" type="checkbox" checked> Auto-next photos</label><div class="navrow"><button data-action="prevphoto">‹ Previous</button><span>Swipe left<br>or right</span><button data-action="nextphoto">Next ›</button></div></div></section>
+</main><audio id="music" preload="none"></audio><div id="notice" role="status" class="notice" hidden></div></div><noscript><p>Enable JavaScript to browse Editha’s birthday keepsake.</p></noscript><script>
+(() => {
+  const viewer = document.getElementById('photoview');
+  const image = document.getElementById('full-photo');
+  const toggle = document.getElementById('photo-auto');
+  const next = viewer.querySelector('[data-action="nextphoto"]');
+  const previous = viewer.querySelector('[data-action="prevphoto"]');
+  const grid = document.getElementById('photogrid');
+  let timer;
+  function stop() { clearTimeout(timer); timer = undefined; }
+  function schedule() {
+    stop();
+    if (viewer.hidden || !toggle.checked || document.hidden || grid.querySelectorAll('[data-photo]').length < 2) return;
+    // Give each image four seconds after loading; allow a slow image up to 12 seconds.
+    timer = setTimeout(() => {
+      if (viewer.hidden || !toggle.checked || document.hidden) return;
+      if (!next.disabled) next.click();
+      else grid.querySelector('[data-photo]')?.click();
+      schedule();
+    }, image.complete ? 4000 : 12000);
+  }
+  new MutationObserver(schedule).observe(viewer, {attributes:true, attributeFilter:['hidden']});
+  new MutationObserver(schedule).observe(image, {attributes:true, attributeFilter:['src']});
+  image.addEventListener('load', schedule);
+  image.addEventListener('error', schedule);
+  toggle.addEventListener('change', schedule);
+  document.addEventListener('visibilitychange', schedule);
+  [next, previous].forEach(button => button.addEventListener('click', () => queueMicrotask(schedule)));
+  const body = document.getElementById('photobody');
+  body.addEventListener('touchstart', stop, {passive:true});
+  body.addEventListener('touchend', schedule, {passive:true});
+  body.addEventListener('touchcancel', schedule, {passive:true});
+  body.addEventListener('keydown', () => queueMicrotask(schedule));
+})();
+</script></body></html>

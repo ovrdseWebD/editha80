@@ -154,3 +154,20 @@
   }
 }
 
+
+/* Compact homepage and default photo slideshow control */
+#home .legacy-divider { margin: 8px 0 12px; }
+#home .legacy-actions { margin-top: 0; }
+@media (max-width: 599px) {
+  #home .hero.legacy { padding-top: 18px; padding-bottom: 22px; }
+  #home .legacy-art { height: clamp(220px, 73vw, 360px); margin-top: 8px; }
+  #home .legacy-number { font-size: clamp(200px, 70vw, 360px); }
+  #home .legacy h1 { font-size: clamp(56px, 15vw, 90px); }
+  #home .legacy .tagline { margin-top: 6px; }
+  #home .legacy-divider { margin: 6px 0 10px; }
+}
+#photoview .photo-auto-control {
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px; margin: 0 0 8px; font-size: 12px; color: inherit;
+}
+#photoview .photo-auto-control input { accent-color: #d4b77b; }
