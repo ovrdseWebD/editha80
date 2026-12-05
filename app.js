@@ -5,6 +5,7 @@
 
 async function loadDriveMedia(local) {
   const key = String(window.EDITHA_DRIVE_KEY || '').trim();
+
   if (!key) return { data: local, warnings: [] };
 
   const folders = {
@@ -19,16 +20,15 @@ async function loadDriveMedia(local) {
     music: 'audio/'
   };
 
+  const merged = { ...local };
+  const warnings = [];
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+
   const collator = new Intl.Collator(undefined, {
     numeric: true,
     sensitivity: 'base'
   });
-
-  const merged = { ...local };
-  const warnings = [];
-  const controller = new AbortController();
-
-  const timeout = setTimeout(() => controller.abort(), 15000);
 
   function parseName(filename) {
     const stem = filename
@@ -56,7 +56,7 @@ async function loadDriveMedia(local) {
         key,
         q: `'${folderId}' in parents and trashed = false`,
         pageSize: '100',
-        fields: 'nextPageToken,incompleteSearch,files(id,name,mimeType,size,thumbnailLink,videoMediaMetadata(durationMillis),capabilities(canDownload))'
+        fields: 'nextPageToken,incompleteSearch,files(id,name,mimeType,size,thumbnailLink,videoMediaMetadata(durationMillis),capabilities(canDownload),resourceKey)'
       });
 
       if (page) params.set('pageToken', page);
@@ -82,7 +82,11 @@ async function loadDriveMedia(local) {
 
       for (const file of result.files || []) {
         if (!file.id || seen.has(file.id)) continue;
-        if (!String(file.mimeType).startsWith(prefixes[kind])) continue;
+
+        if (!String(file.mimeType).startsWith(prefixes[kind])) {
+          continue;
+        }
+
         if (file.size === '0') continue;
 
         if (
@@ -98,6 +102,7 @@ async function loadDriveMedia(local) {
 
         if (kind === 'music') {
           const parts = name.split(/\s+-\s+/);
+
           if (parts.length > 1) {
             artist = parts.shift();
             name = parts.join(' - ');
@@ -115,6 +120,19 @@ async function loadDriveMedia(local) {
           key
         });
 
+        const view = new URL(
+          `https://drive.google.com/file/d/${id}/view`
+        );
+
+        const preview = new URL(
+          `https://drive.google.com/file/d/${id}/preview`
+        );
+
+        if (file.resourceKey) {
+          view.searchParams.set('resourcekey', file.resourceKey);
+          preview.searchParams.set('resourcekey', file.resourceKey);
+        }
+
         const millis = Number(
           file.videoMediaMetadata?.durationMillis
         );
@@ -129,8 +147,8 @@ async function loadDriveMedia(local) {
           thumb: file.thumbnailLink || null,
           duration: millis > 0 ? millis / 1000 : null,
           drive: true,
-          view: `https://drive.google.com/file/d/${id}/view`,
-          preview: `https://drive.google.com/file/d/${id}/preview`
+          view: view.href,
+          preview: preview.href
         });
       }
 
@@ -150,7 +168,9 @@ async function loadDriveMedia(local) {
       Object.entries(folders).map(async ([kind, id]) => {
         try {
           const items = await list(kind, id);
+
           if (items.length) merged[kind] = items;
+
         } catch (error) {
           warnings.push(kind);
           console.warn('Drive unavailable:', kind, error);
@@ -254,34 +274,47 @@ async function loadDriveMedia(local) {
 
   function notice(text) {
     clearTimeout(noticeTimer);
+
     const el = $('#notice');
+
     el.textContent = text;
     el.hidden = false;
+
     noticeTimer = setTimeout(() => el.hidden = true, 5000);
   }
 
 
-  // GOOGLE DRIVE PLAYER STYLING
+  // PLAYER STYLING
 
   const style = document.createElement('style');
 
   style.textContent = `
+    .video-frame {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      background: #000;
+    }
+
     .drive-player {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #0e1712;
+      background: #000;
       border-radius: 9px;
     }
 
     .drive-player iframe {
+      position: absolute;
+      inset: 0;
       display: block;
       width: 100%;
       height: 100%;
       border: 0;
-      background: #0e1712;
+      background: #000;
+      z-index: 20;
     }
 
     .drive-placeholder {
@@ -289,8 +322,10 @@ async function loadDriveMedia(local) {
       inset: 0;
       display: grid;
       place-items: center;
+      background: #000;
       color: #e4d6c0;
       font: italic 20px Georgia, serif;
+      pointer-events: none;
     }
 
     .drive-placeholder img {
@@ -299,6 +334,53 @@ async function loadDriveMedia(local) {
       width: 100%;
       height: 100%;
       object-fit: contain;
+      pointer-events: none;
+    }
+
+    .drive-play-button {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 30;
+      background: transparent;
+      border: 0;
+      color: white;
+      cursor: pointer;
+      padding: 20px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .drive-play-circle {
+      display: grid;
+      place-items: center;
+      width: 76px;
+      height: 76px;
+      border: 2px solid white;
+      border-radius: 50%;
+      background: rgba(0,0,0,.7);
+      box-shadow: 0 4px 25px #0006;
+    }
+
+    .drive-play-circle svg {
+      width: 34px;
+      height: 34px;
+      margin-left: 4px;
+    }
+
+    .drive-play-label {
+      font-size: 14px;
+      font-weight: 600;
+      background: #000b;
+      padding: 7px 14px;
+      border-radius: 20px;
+      white-space: nowrap;
     }
 
     .drive-link {
@@ -309,28 +391,22 @@ async function loadDriveMedia(local) {
       padding: 10px 15px;
       margin-top: 10px;
       min-height: 40px;
-      border: 1px solid #ffffff35;
+      border: 1px solid #ffffff45;
       border-radius: 7px;
       background: #ffffff08;
       color: #e4d6c0;
       font-size: 12px;
       text-decoration: none;
-      transition: background .2s ease;
     }
 
     .drive-link:hover {
       background: #ffffff18;
     }
 
-    .drive-link svg {
-      width: 14px;
-      height: 14px;
-    }
-
     .drive-hint {
       color: #e4d6c0;
       font-size: 11px;
-      margin: 8px 0 0;
+      margin: 7px 0 0;
       line-height: 1.5;
     }
 
@@ -344,6 +420,7 @@ async function loadDriveMedia(local) {
 
     .watch-tools {
       min-height: 44px;
+      flex-shrink: 0;
     }
 
     @media (max-height: 750px) {
@@ -378,8 +455,9 @@ async function loadDriveMedia(local) {
   function updateMusic() {
     let status = 'Music paused';
 
-    if (!songs.length) status = 'No songs added yet';
-    else if (screen === 'watch' && wantsMusic) {
+    if (!songs.length) {
+      status = 'No songs added yet';
+    } else if (screen === 'watch' && wantsMusic) {
       status = 'Paused for clear video audio';
     } else if (wantsMusic) {
       status = audio.paused ? 'Tap play to resume' : 'Now playing';
@@ -472,8 +550,10 @@ async function loadDriveMedia(local) {
 
   function selectSong(i) {
     if (!songs.length) return;
+
     song = (i + songs.length) % songs.length;
     wantsMusic = true;
+
     syncMusic();
   }
 
@@ -627,24 +707,71 @@ async function loadDriveMedia(local) {
 
     if (el.dataset.fallback) {
       const fallback = el.dataset.fallback;
+
       delete el.dataset.fallback;
+
       el.src = fallback;
-    } else if (el.closest('.thumb') || el.closest('.drive-placeholder')) {
+
+    } else if (
+      el.closest('.thumb') ||
+      el.closest('.drive-placeholder')
+    ) {
       el.hidden = true;
     }
   }, true);
 
 
-  // NEW GOOGLE DRIVE EMBED PLAYER
+  // GOOGLE DRIVE VIDEO PLAYER
 
   function previewURL(v) {
-    const source = v.preview || v.view || '';
-    const match = source.match(/\/file\/d\/([^/?#]+)/);
-    const id = v.id || match?.[1];
+    try {
+      const url = new URL(v.preview || v.view);
 
-    return id
-      ? `https://drive.google.com/file/d/${encodeURIComponent(id)}/preview`
-      : null;
+      if (url.hostname !== 'drive.google.com') return null;
+
+      const match = url.pathname.match(/\/file\/d\/([^/]+)/);
+
+      if (!match) return null;
+
+      url.pathname = `/file/d/${match[1]}/preview`;
+
+      url.searchParams.delete('usp');
+
+      return url.href;
+
+    } catch {
+      if (!v.id) return null;
+
+      return `https://drive.google.com/file/d/${encodeURIComponent(v.id)}/preview`;
+    }
+  }
+
+  function drivePoster(v, i) {
+    return `
+      <div class="drive-placeholder">
+        Editha
+
+        ${v.thumb ? `
+          <img src="${esc(v.thumb)}" alt="" loading="lazy">
+        ` : ''}
+      </div>
+
+      <button
+        type="button"
+        class="drive-play-button"
+        data-drive-play="${i}"
+        aria-label="Play ${esc(v.name)}">
+
+        <span class="drive-play-circle">
+          ${icon('play')}
+        </span>
+
+        <span class="drive-play-label">
+          Play video
+        </span>
+
+      </button>
+    `;
   }
 
   function setNav() {
@@ -656,8 +783,11 @@ async function loadDriveMedia(local) {
     $('#bar').style.width =
       `${current >= 0 ? (current + 1) / videos.length * 100 : 0}%`;
 
-    $('#autonext').closest('label').hidden =
-      Boolean(videos[current]?.drive);
+    const autoLabel = $('#autonext')?.closest('label');
+
+    if (autoLabel) {
+      autoLabel.hidden = Boolean(videos[current]?.drive);
+    }
 
     const hint = $('.navrow span');
 
@@ -676,13 +806,7 @@ async function loadDriveMedia(local) {
 
           ${v.drive ? `
             <div class="drive-player">
-              <div class="drive-placeholder">
-                Editha
-                ${v.thumb ? `
-                  <img src="${esc(v.thumb)}"
-                    loading="lazy" alt="">
-                ` : ''}
-              </div>
+              ${drivePoster(v, i)}
             </div>
           ` : `
             <video
@@ -692,16 +816,17 @@ async function loadDriveMedia(local) {
               aria-label="${esc(v.name)}"
               ${v.thumb ? `poster="${esc(v.thumb)}"` : ''}>
             </video>
-          `}
 
-          <button class="tapplay"
-            data-action="playvideo" hidden>
-            ▶ Play video
-          </button>
+            <button class="tapplay"
+              data-action="playvideo">
+              ▶ Play video
+            </button>
+          `}
 
         </div>
 
         <div class="reelmeta">
+
           <small>
             ${String(i + 1).padStart(2, '0')} / ${videos.length}
             · BIRTHDAY GREETING
@@ -718,13 +843,75 @@ async function loadDriveMedia(local) {
             </a>
 
             <p class="drive-hint">
-              Having trouble playing? Open the original video above.
+              If playback is unavailable, open the original video above.
             </p>
           ` : ''}
+
         </div>
 
       </article>
     `).join('');
+  }
+
+  function playDriveVideo(i) {
+    const v = videos[i];
+    const reel = reels.children[i];
+
+    if (!v || !reel || !v.drive) return;
+
+    const holder = reel.querySelector('.drive-player');
+    const url = previewURL(v);
+
+    if (!holder || !url) {
+      notice('Unable to load this video. Open it in Google Drive.');
+      return;
+    }
+
+    if (holder.querySelector('iframe')) return;
+
+    audio.pause();
+
+    const iframe = document.createElement('iframe');
+
+    iframe.title = v.name;
+    iframe.src = url;
+
+    iframe.setAttribute(
+      'allow',
+      'autoplay; fullscreen; encrypted-media; picture-in-picture'
+    );
+
+    iframe.setAttribute('allowfullscreen', '');
+    iframe.setAttribute('webkitallowfullscreen', '');
+    iframe.setAttribute('mozallowfullscreen', '');
+
+    iframe.loading = 'eager';
+
+    iframe.style.cssText = `
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      border: 0;
+      background: #000;
+      z-index: 20;
+    `;
+
+    // Remove the thumbnail and play button completely.
+    // Nothing is allowed to sit on top of the Google player.
+
+    holder.replaceChildren(iframe);
+
+    iframe.addEventListener('error', () => {
+      if (current !== i || screen !== 'watch') return;
+
+      holder.innerHTML = drivePoster(v, i);
+
+      notice('Google Drive could not load. Use Open in Google Drive.');
+    });
+
+    notice('Tap play inside the video player if needed.');
   }
 
   function loadVideo(i) {
@@ -733,44 +920,41 @@ async function loadDriveMedia(local) {
 
     if (!v || !reel) return null;
 
-    // Drive videos use Google's own embedded player.
+    // Drive videos wait for a real user tap.
+    // No automatic iframe loading or retry loops.
+
     if (v.drive) {
       const holder = reel.querySelector('.drive-player');
-      const url = previewURL(v);
 
-      if (!holder || !url) return null;
-
-      if (!holder.querySelector('iframe')) {
-        const iframe = document.createElement('iframe');
-
-        iframe.src = url;
-        iframe.title = v.name;
-        iframe.allow = 'autoplay; fullscreen; encrypted-media';
-        iframe.allowFullscreen = true;
-        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-
-holder.replaceChildren(iframe);
-
+      if (
+        holder &&
+        !holder.querySelector('iframe') &&
+        !holder.querySelector('.drive-play-button')
+      ) {
+        holder.innerHTML = drivePoster(v, i);
       }
 
       return null;
     }
 
-    // Locally hosted videos still use the HTML5 player.
+    // Regular MP4 files use native browser playback.
+
     const el = reel.querySelector('video');
 
     if (!el) return null;
 
     if (!el.getAttribute('src')) {
-      el.preload = 'auto';
+      el.preload = 'metadata';
       el.src = v.src;
 
       if (v.captions) {
         const track = document.createElement('track');
+
         track.kind = 'captions';
         track.label = 'English';
         track.srclang = 'en';
         track.src = v.captions;
+
         el.appendChild(track);
       }
 
@@ -781,12 +965,20 @@ holder.replaceChildren(iframe);
   }
 
   function unloadVideo(i) {
+    const v = videos[i];
     const reel = reels.children[i];
 
-    if (!reel) return;
+    if (!v || !reel) return;
 
-    // Removing the iframe stops playback completely.
-    reel.querySelector('iframe')?.remove();
+    if (v.drive) {
+      const holder = reel.querySelector('.drive-player');
+
+      if (holder?.querySelector('iframe')) {
+        holder.innerHTML = drivePoster(v, i);
+      }
+
+      return;
+    }
 
     const el = reel.querySelector('video');
 
@@ -798,6 +990,13 @@ holder.replaceChildren(iframe);
 
       el.preload = 'none';
       el.load();
+
+      const button = reel.querySelector('.tapplay');
+
+      if (button) {
+        button.hidden = false;
+        button.textContent = '▶ Play video';
+      }
     }
   }
 
@@ -805,15 +1004,16 @@ holder.replaceChildren(iframe);
     if (!el) return;
 
     const token = ++videoEpoch;
-    const overlay = reels.children[i].querySelector('.tapplay');
+    const overlay = reels.children[i]?.querySelector('.tapplay');
 
-    overlay.hidden = true;
+    if (overlay) overlay.hidden = true;
 
     el.play().catch(() => {
       if (
         token === videoEpoch &&
         screen === 'watch' &&
-        current === i
+        current === i &&
+        overlay
       ) {
         overlay.hidden = false;
       }
@@ -832,7 +1032,6 @@ holder.replaceChildren(iframe);
 
     activeVideo?.pause();
 
-    // Only ONE video is loaded at a time.
     for (let k = 0; k < videos.length; k++) {
       if (k !== i) unloadVideo(k);
     }
@@ -871,7 +1070,8 @@ holder.replaceChildren(iframe);
       Math.min(videos.length - 1, i)
     );
 
-    // Switch immediately for embedded Drive players.
+    // Avoid loading multiple Drive players during scrolling.
+
     if (
       !smooth ||
       motion() === 'auto' ||
@@ -879,9 +1079,13 @@ holder.replaceChildren(iframe);
       videos[target]?.drive
     ) {
       initialScroll = true;
+
       reels.scrollTop = target * reels.clientHeight;
+
       activate(target);
+
       initialScroll = false;
+
     } else {
       reels.scrollTo({
         top: target * reels.clientHeight,
@@ -891,11 +1095,15 @@ holder.replaceChildren(iframe);
   }
 
   function show(s, focus = true) {
-    if (screen === 'watch' && s !== 'watch') stopVideos();
+    if (screen === 'watch' && s !== 'watch') {
+      stopVideos();
+    }
 
     screen = s;
 
-    $$('.screen').forEach(e => e.hidden = e.id !== s);
+    $$('.screen').forEach(e => {
+      e.hidden = e.id !== s;
+    });
 
     if (s === 'videos') renderGallery();
     if (s === 'photoview') updatePhoto();
@@ -903,7 +1111,9 @@ holder.replaceChildren(iframe);
     renderTabs();
     syncMusic();
 
-    if (focus) $('#main').focus({ preventScroll: true });
+    if (focus) {
+      $('#main').focus({ preventScroll: true });
+    }
   }
 
   function watch(i) {
@@ -964,7 +1174,11 @@ holder.replaceChildren(iframe);
       return;
     }
 
-    reels.children[current].querySelector('.tapplay').hidden = true;
+    const button =
+      reels.children[current]?.querySelector('.tapplay');
+
+    if (button) button.hidden = true;
+
   }, true);
 
   reels.addEventListener('error', e => {
@@ -974,10 +1188,12 @@ holder.replaceChildren(iframe);
       e.target.getAttribute('src')
     ) {
       const button =
-        reels.children[current].querySelector('.tapplay');
+        reels.children[current]?.querySelector('.tapplay');
 
-      button.hidden = false;
-      button.textContent = 'Retry video';
+      if (button) {
+        button.hidden = false;
+        button.textContent = 'Retry video';
+      }
 
       notice('This video could not be played.');
     }
@@ -1008,6 +1224,7 @@ holder.replaceChildren(iframe);
     $('#full-photo').alt = p.alt || p.name;
 
     $('#pname').textContent = p.name;
+
     $('#pcount').textContent =
       `${photo + 1} of ${photos.length} photos`;
 
@@ -1022,7 +1239,10 @@ holder.replaceChildren(iframe);
   function openPhoto(i) {
     if (!photos.length) return;
 
-    photo = Math.max(0, Math.min(photos.length - 1, i));
+    photo = Math.max(
+      0,
+      Math.min(photos.length - 1, i)
+    );
 
     show('photoview');
   }
@@ -1042,8 +1262,10 @@ holder.replaceChildren(iframe);
 
   $('#photobody').addEventListener('touchstart', e => {
     oneTouch = e.touches.length === 1;
+
     sx = e.touches[0].clientX;
     sy = e.touches[0].clientY;
+
   }, { passive: true });
 
   $('#photobody').addEventListener('touchend', e => {
@@ -1059,11 +1281,13 @@ holder.replaceChildren(iframe);
     if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
       shiftPhoto(dx < 0 ? 1 : -1);
     }
+
   }, { passive: true });
 
   $('#photobody').addEventListener('keydown', e => {
     if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
       e.preventDefault();
+
       shiftPhoto(e.key === 'ArrowRight' ? 1 : -1);
     }
   });
@@ -1072,6 +1296,27 @@ holder.replaceChildren(iframe);
   // BUTTON ACTIONS
 
   document.addEventListener('click', e => {
+
+    // Handle Drive playback before any other buttons.
+
+    const driveButton = e.target.closest('[data-drive-play]');
+
+    if (driveButton) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const i = Number(driveButton.dataset.drivePlay);
+
+      if (screen !== 'watch') return;
+
+      if (current !== i) {
+        activate(i, false);
+      }
+
+      playDriveVideo(i);
+
+      return;
+    }
 
     const v = e.target.closest('[data-video]');
 
@@ -1117,10 +1362,12 @@ holder.replaceChildren(iframe);
       case 'songs':
         musicView = true;
         show('home');
+
         $('#song-section').scrollIntoView({
           behavior: motion(),
           block: 'start'
         });
+
         break;
 
       case 'videos':
@@ -1196,7 +1443,9 @@ holder.replaceChildren(iframe);
 
   window.addEventListener('resize', () => {
     if (screen === 'watch' && current >= 0) {
+      initialScroll = true;
       reels.scrollTop = current * reels.clientHeight;
+      initialScroll = false;
     }
   });
 
@@ -1215,6 +1464,7 @@ holder.replaceChildren(iframe);
 
   buildReels();
   renderPhotos();
+
   show('home', false);
 
   if (warnings.length) {
