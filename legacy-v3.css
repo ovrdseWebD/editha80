@@ -1,0 +1,156 @@
+
+/* Editha at 80 — Legacy Edition. Homepage only. */
+#home .hero.legacy {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 24px clamp(20px, 5vw, 48px) 28px;
+  overflow: hidden;
+  text-align: center;
+  color: #f5ead6;
+  background: radial-gradient(ellipse at 50% 30%, #435747 0%, #253e30 43%, #152a21 77%);
+}
+#home .legacy::before {
+  content: '';
+  position: absolute;
+  inset: 11px;
+  border: 1px solid #c9ac7350;
+  z-index: -1;
+  pointer-events: none;
+}
+#home .legacy-kicker, #home .legacy-label {
+  color: #dfc38c;
+  font: 600 10px/1.5 Arial, sans-serif;
+  letter-spacing: .23em;
+  text-transform: uppercase;
+  margin: 0;
+}
+#home .legacy-art {
+  position: relative;
+  isolation: isolate;
+  height: clamp(270px, 80vw, 440px);
+  width: min(100%, 470px);
+  margin: 11px auto 0;
+  overflow: hidden;
+}
+#home .legacy-arch {
+  position: absolute;
+  inset: 5% 7% 0;
+  border: 1px solid #d3b77a66;
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 46% 46% 0 0;
+  z-index: 0;
+}
+#home .legacy-number {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #d4b77b;
+  opacity: .53;
+  font: 400 clamp(220px, 78vw, 400px)/.95 Georgia, serif;
+  letter-spacing: -.095em;
+  padding-right: .095em;
+  white-space: nowrap;
+  z-index: 1;
+}
+#home .legacy-portrait {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  height: 99%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 8px 18px #07170d55);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 64%, transparent 97%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 64%, transparent 97%);
+}
+#home .legacy-art::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 23%;
+  background: transparent;
+  z-index: 3;
+  pointer-events: none;
+}
+#home .legacy-copy { position: relative; margin: -5px auto 0; max-width: 440px; z-index: 4; }
+#home .legacy h1 {
+  color: #f9edda;
+  font: 400 clamp(65px, 17vw, 105px)/.97 Georgia, serif;
+  letter-spacing: -.055em;
+  margin: 4px 0 0;
+  padding: 0 .055em 0 0;
+}
+#home .legacy .tagline {
+  color: #dfc38c;
+  font: italic 22px/1.3 Georgia, serif;
+  margin: 8px 0 0;
+}
+#home .legacy-divider { display: flex; align-items: center; justify-content: center; gap: 10px; color: #d9bc83; margin: 16px 0 12px; font-size: 12px; }
+#home .legacy-divider::before, #home .legacy-divider::after { content: ''; height: 1px; width: 48px; background: #c9ac7370; }
+#home .legacy .intro { color: #e1d8c8; font-size: 14px; line-height: 1.65; max-width: 330px; margin: 0 auto 18px; }
+#home .legacy-actions { max-width: 390px; margin: auto; }
+#home .legacy .action.legacy-primary {
+  min-height: 52px;
+  background: #e5d3ae;
+  color: #172b22;
+  border: 1px solid #e5d3ae;
+  border-radius: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 5px;
+}
+#home .legacy .legacy-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 9px; }
+#home .legacy .legacy-links button { color: #e2cda6; background: transparent; border: 0; min-height: 44px; padding: 4px 6px; font-size: 12px; cursor: pointer; }
+#home .legacy .legacy-links button:hover { text-decoration: underline; text-underline-offset: 4px; }
+#home .legacy .legacy-links span { color: #bfa16d; font-size: 10px; }
+#home .legacy .home-count { color: #c9bda5; font: 11px/1.5 Arial, sans-serif; letter-spacing: .06em; margin: 3px 0 0; }
+#home .hero.legacy + .section { border-top: 0; }
+@media (min-width: 600px) {
+  #home .hero.legacy { padding-top: 32px; padding-bottom: 36px; }
+  #home .legacy-art { margin-top: 16px; }
+}
+@media (max-width: 360px) {
+  #home .legacy .legacy-links { gap: 0 3px; }
+  #home .legacy .legacy-links button { padding-inline: 3px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #home .legacy-art { animation: legacy-in .9s ease-out both; }
+  #home .legacy-copy { animation: legacy-in .85s .12s ease-out both; }
+  @keyframes legacy-in { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+}
+
+
+
+
+/* Soft portrait treatment — homepage preview only */
+#home .hero.legacy {background: radial-gradient(ellipse at 50% 28%, #46513a 0%, #263b29 46%, #14281e 79%);}
+#home .legacy-number {color:#dfbf80;opacity:.62;}
+#home .legacy-portrait {height:105%; bottom:-4%; filter:none; -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 73%,rgba(0,0,0,.95) 77%,rgba(0,0,0,.45) 87%,transparent 99%);mask-image:linear-gradient(to bottom,#000 0%,#000 73%,rgba(0,0,0,.95) 77%,rgba(0,0,0,.45) 87%,transparent 99%);}
+#home .legacy-art {overflow:visible;}
+#home .legacy-art::after {height:28%;background:transparent;}
+#home .legacy-copy {margin:-13px auto 0;}
+
+
+
+/* A quiet, breathing gold glow — no movement or flashing. */
+#home .legacy-number {
+  opacity: .66;
+  text-shadow: 0 0 12px rgba(227,190,116,.12), 0 0 26px rgba(214,170,87,.08);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #home .legacy-number { animation: legacy-gold-breathe 6.5s ease-in-out infinite; }
+  @keyframes legacy-gold-breathe {
+    0%, 100% { opacity: .61; text-shadow: 0 0 8px rgba(227,190,116,.08), 0 0 20px rgba(214,170,87,.04); }
+    50% { opacity: .76; text-shadow: 0 0 15px rgba(238,202,134,.23), 0 0 32px rgba(221,176,89,.15); }
+  }
+}
+
