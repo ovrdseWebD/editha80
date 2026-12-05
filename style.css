@@ -315,3 +315,34 @@
   }
 
 }
+
+
+/* Minimal Google Drive button */
+
+#watch .drive-link {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  padding: 8px 14px !important;
+  margin-top: 8px !important;
+  min-height: 32px !important;
+  background: transparent !important;
+  border: 1px solid rgba(228, 214, 192, 0.25) !important;
+  border-radius: 6px !important;
+  color: #c7c0ae !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+#watch .drive-link:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(228, 214, 192, 0.5) !important;
+}
+
+#watch .drive-hint {
+  display: none !important;
+}
